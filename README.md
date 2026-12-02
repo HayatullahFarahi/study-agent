@@ -18,6 +18,10 @@ A Copilot-powered study agent that helps you learn from your own books, PDFs, sl
 4. Choose how to start: study chapter 1, map the whole material first, or read a chapter summary.
 5. Next time, just say **resume**.
 
+### Using Claude Code instead
+
+The same agent and skills work in [Claude Code](https://code.claude.com/docs) with no extra setup. Open the repo in Claude Code, start a session, and say `resume demo` or type `/start-study`. See [Claude Code Support](#claude-code-support) for how it's wired up.
+
 ---
 
 ## Demo
@@ -62,6 +66,7 @@ The **Study Agent** ([.github/agents/study-agent.agent.md](.github/agents/study-
 | ------------------------------------------ | ------------------------------------------------------------------------------------------------ |
 | **VS Code**                                | [Download](https://code.visualstudio.com/): a recent version with custom agents and agent skills |
 | **GitHub Copilot**                         | Any plan: [get one here](https://github.com/features/copilot)                                    |
+| **or Claude Code** _(alternative)_         | [Install](https://code.claude.com/docs): uses the same agent and skills via `.claude/` and `CLAUDE.md` |
 | **Python 3.9+** _(for non-text materials)_ | Runs the extraction script. The agent creates `.venv/` and installs only what a material needs   |
 
 Python packages per format, installed on demand into `.venv/`:
@@ -83,6 +88,9 @@ Python packages per format, installed on demand into `.venv/`:
 
 ```
 <workspace-root>/
+  CLAUDE.md                     ← Claude Code entry point: imports the .github/ instructions + agent
+  .claude/
+    skills -> ../.github/skills ← symlink, so Claude Code uses the same skills (no copies)
   .github/
     copilot-instructions.md     ← workspace conventions (paths, manifest, citations, tracker)
     agents/
@@ -119,6 +127,21 @@ Python packages per format, installed on demand into `.venv/`:
         spotlight-log.md        ← deep-dive history
   .venv/                        ← (gitignored) Python environment for the scripts
 ```
+
+---
+
+## Claude Code Support
+
+`.github/` is the single source of truth for the agent. Claude Code reaches it through two pointers instead of duplicated files:
+
+| Piece           | What it is                                                                                     | What Claude Code gets                                         |
+| --------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `.claude/skills` | A **relative symlink** to `../.github/skills` (git stores it as a link, mode `120000`)         | Every skill as a slash command: `/start-study`, `/quiz-me`, … |
+| `CLAUDE.md`      | `@` imports of `.github/copilot-instructions.md` and `.github/agents/study-agent.agent.md`, plus a Copilot → Claude Code tool-name mapping | The Study Agent persona, routing, and workspace conventions   |
+
+Edit skills and instructions only under `.github/`; Copilot and Claude Code both pick up the change.
+
+> **Windows:** symlinks need Developer Mode and `git config --global core.symlinks true` **before cloning**. Otherwise git checks out `.claude/skills` as a plain text file and Claude Code won't find the skills.
 
 ---
 
